@@ -50,6 +50,13 @@
   .choice:hover { border-color: var(--blue); }
   .choice.sel { border-color: var(--green); background: #12261a; }
   .choice b { display: inline-block; min-width: 22px; color: var(--green); }
+  .label { display: block; color: var(--dim); font-size: 10px; letter-spacing: 1px;
+           text-transform: uppercase; margin: 10px 0 3px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { border: 1px solid var(--border); border-radius: 4px; padding: 3px 9px;
+          font-size: 11px; cursor: pointer; color: var(--dim); }
+  .chip:hover { border-color: var(--blue); color: var(--fg); }
+  .chip.sel { border-color: var(--green); background: #12261a; color: var(--green); }
   .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .fbox { border: 1px solid var(--border); border-radius: 5px; padding: 8px 12px;
           background: var(--panel); font-size: 12px; }
@@ -118,23 +125,84 @@
       <div class="term-body">
         URL: <span class="blue">https://www.youtube.com/watch?v=VIDEO_ID</span><br><br>
         MODE (click one):
-        <div class="choice" onclick="pick(this)"><b>1</b> single video</div>
-        <div class="choice sel" onclick="pick(this)"><b>2</b> long video → timestamp-labelled segments</div>
-        <div class="choice" onclick="pick(this)"><b>3</b> playlist (separate files)</div>
-        <div class="choice" onclick="pick(this)"><b>4</b> playlist joined as one file</div>
-        <div class="choice" onclick="pick(this)"><b>5</b> single audio</div>
-        <div class="choice" onclick="pick(this)"><b>6</b> audio playlist</div>
-        <div class="choice" onclick="pick(this)"><b>7</b> transcribed audio</div>
-        <div class="choice" onclick="pick(this)"><b>8</b> transcribed non-English audio</div>
+        <div class="choice" data-mode="1" onclick="pick(this)"><b>1</b> single video</div>
+        <div class="choice sel" data-mode="2" onclick="pick(this)"><b>2</b> long video → timestamp-labelled segments</div>
+        <div class="choice" data-mode="3" onclick="pick(this)"><b>3</b> playlist (separate files)</div>
+        <div class="choice" data-mode="4" onclick="pick(this)"><b>4</b> playlist joined as one file</div>
+        <div class="choice" data-mode="5" onclick="pick(this)"><b>5</b> single audio</div>
+        <div class="choice" data-mode="6" onclick="pick(this)"><b>6</b> audio playlist</div>
+        <div class="choice" data-mode="7" onclick="pick(this)"><b>7</b> transcribed audio</div>
+        <div class="choice" data-mode="8" onclick="pick(this)"><b>8</b> transcribed non-English audio</div>
       </div>
     </div>
     <div class="term">
-      <div class="term-bar"><b>new job</b> — step 3/5 · options (mode 2 fields)</div>
+      <div class="term-bar"><b>new job</b> — step 3/5 · options (follows the selected mode)</div>
       <div class="term-body">
-        split on: <span class="ok">youtube chapters</span> / custom timestamps<br>
-        naming: <span class="blue"><NN> <HH-MM-SS> <chapter title></span><br>
-        quality: 720p cap  ·  codec: <span class="ok">modern (AV1/VP9+Opus)</span>  ·  container: mkv<br>
-        keep original: yes/no<br><br>
+        <div id="opt-video">
+          <span class="label">quality</span>
+          <div class="chips" data-group="quality" data-default="720p">
+            <span class="chip" onclick="setChip(this)">480p</span>
+            <span class="chip sel" onclick="setChip(this)">720p cap</span>
+            <span class="chip" onclick="setChip(this)">1080p cap</span>
+            <span class="chip" onclick="setChip(this)">source max</span>
+          </div>
+          <span class="label">codec profile</span>
+          <div class="chips" data-group="profile" data-default="modern">
+            <span class="chip sel" onclick="setProfile(this,'modern')">modern · AV1/VP9+Opus</span>
+            <span class="chip" onclick="setProfile(this,'compatible')">compatible · H.264/AAC</span>
+            <span class="chip" onclick="setProfile(this,'legacy')">legacy smart TV</span>
+          </div>
+          <span class="label">container</span>
+          <div class="chips" data-group="container" data-default="mkv">
+            <span class="chip sel" onclick="setChip(this)">mkv</span>
+            <span class="chip" onclick="setChip(this)">mp4</span>
+          </div>
+          <div class="loop" id="codec-note">profile modern · AV1/VP9 + Opus exactly as served · zero re-encode · smallest files</div>
+          <div id="video-mode-fields"></div>
+        </div>
+
+        <div id="opt-audio" style="display:none">
+          <span class="label">audio format</span>
+          <div class="chips" data-group="aformat" data-default="m4a">
+            <span class="chip sel" onclick="setChip(this)">m4a · stream copy</span>
+            <span class="chip" onclick="setChip(this)">opus · stream copy</span>
+            <span class="chip" onclick="setChip(this)">mp3 · re-encode</span>
+          </div>
+          <span class="label">track</span>
+          <div class="chips" data-group="track" data-default="original">
+            <span class="chip sel" onclick="setChip(this)">original</span>
+            <span class="chip" onclick="setChip(this)">select language…</span>
+          </div>
+          <span class="label">chapters as cues</span>
+          <div class="chips" data-group="cues" data-default="no">
+            <span class="chip sel" onclick="setChip(this)">no</span>
+            <span class="chip" onclick="setChip(this)">yes</span>
+          </div>
+          <div class="loop">stream copy by default · re-encode only when a device demands it</div>
+        </div>
+
+        <div id="opt-transcript" style="display:none">
+          <span class="label">transcript format</span>
+          <div class="chips" data-group="tformat" data-default="srt">
+            <span class="chip" onclick="setChip(this)">txt</span>
+            <span class="chip sel" onclick="setChip(this)">srt</span>
+            <span class="chip" onclick="setChip(this)">vtt</span>
+            <span class="chip" onclick="setChip(this)">md</span>
+          </div>
+          <span class="label">language</span>
+          <div class="chips" data-group="tlang" data-default="auto">
+            <span class="chip sel" onclick="setChip(this)">auto-detect</span>
+            <span class="chip" onclick="setChip(this)">select…</span>
+          </div>
+          <span class="label">translate</span>
+          <div class="chips" data-group="translate" data-default="no">
+            <span class="chip sel" onclick="setChip(this)">no · verbatim</span>
+            <span class="chip" onclick="setChip(this)">yes · to…</span>
+          </div>
+          <div class="loop">non-English sources: pass the language code or let detection decide · translation is verbatim + translated output side by side</div>
+        </div>
+
+        <br>
         <span class="dim">step 4/5 · session: profile "yt-main" — probe → </span><span class="ok">LIVE</span><br>
         <span class="dim">step 5/5 · confirm → [</span><span class="ok">start job</span><span class="dim">]</span>
       </div>
@@ -264,10 +332,63 @@
     document.querySelectorAll('section').forEach(s => s.classList.remove('visible'));
     document.getElementById(b.dataset.t).classList.add('visible');
   });
+
+  const MODE_FIELDS = {
+    1: '<span class="label">mode 1 fields</span>subtitles: none / en / srt  ·  audio language: original / select…',
+    2: '<span class="label">mode 2 fields</span>split on: <span class="ok">youtube chapters</span> / custom timestamps<br>' +
+       'naming: <span class="blue"><NN> <HH-MM-SS> <chapter title></span><br>keep original: yes / no',
+    3: '<span class="label">mode 3 fields</span>range: all / items __–__  ·  numbering: titles / renumber  ·  same quality for all: yes / no',
+    4: '<span class="label">mode 4 fields</span>keep chapter markers: yes / no  ·  gap at joins: warn / trim'
+  };
+
+  function showOptions(mode) {
+    const v = document.getElementById('opt-video');
+    const a = document.getElementById('opt-audio');
+    const t = document.getElementById('opt-transcript');
+    v.style.display = a.style.display = t.style.display = 'none';
+    if (mode <= 4) {
+      v.style.display = '';
+      document.getElementById('video-mode-fields').innerHTML = MODE_FIELDS[mode];
+    } else if (mode <= 6) {
+      a.style.display = '';
+    } else {
+      t.style.display = '';
+    }
+  }
+
   function pick(el) {
     el.parentElement.querySelectorAll('.choice').forEach(c => c.classList.remove('sel'));
     el.classList.add('sel');
+    showOptions(parseInt(el.dataset.mode, 10));
   }
+
+  function setChip(el) {
+    el.closest('.chips').querySelectorAll('.chip').forEach(c => c.classList.remove('sel'));
+    el.classList.add('sel');
+  }
+
+  function setGroup(group, text) {
+    const g = document.querySelector('[data-group="' + group + '"]');
+    g.querySelectorAll('.chip').forEach(c => {
+      if (c.textContent.trim() === text) { g.querySelectorAll('.chip').forEach(x => x.classList.remove('sel')); c.classList.add('sel'); }
+    });
+  }
+
+  const PROFILE_NOTES = {
+    modern: 'profile modern · AV1/VP9 + Opus exactly as served · zero re-encode · smallest files',
+    compatible: 'profile compatible · H.264/AAC exactly as served · zero re-encode · broad player support including older smart TVs',
+    legacy: 'profile legacy smart TV · H.264 Baseline 3.0 + AAC-LC 44.1 kHz stereo · MP4 with moov-before-mdat check · re-encode ONLY if the device rejects the file (constrained baseline, bitrate from source tbr ×1.15)'
+  };
+
+  function setProfile(el, name) {
+    setChip(el);
+    document.getElementById('codec-note').textContent = PROFILE_NOTES[name];
+    if (name === 'legacy') { setGroup('quality', '480p'); setGroup('container', 'mp4'); }
+    if (name === 'compatible') { setGroup('container', 'mp4'); }
+    if (name === 'modern') { setGroup('container', 'mkv'); }
+  }
+
+  showOptions(2);
 </script>
 </body>
 </html>
