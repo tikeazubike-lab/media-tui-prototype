@@ -197,9 +197,14 @@
           <span class="label">translate</span>
           <div class="chips" data-group="translate" data-default="no">
             <span class="chip sel" onclick="setChip(this)">no · verbatim</span>
-            <span class="chip" onclick="setChip(this)">yes · to…</span>
+            <span class="chip" onclick="setChip(this)">to English</span>
           </div>
-          <div class="loop">non-English sources: pass the language code or let detection decide · translation is verbatim + translated output side by side</div>
+          <span class="label">keep audio</span>
+          <div class="chips" data-group="keepaudio" data-default="yes">
+            <span class="chip sel" onclick="setChip(this)">yes · deliver both</span>
+            <span class="chip" onclick="setChip(this)">no · transcript only</span>
+          </div>
+          <div class="loop">delivery = transcript + audio by default · translate is whisper-native English only (any-target languages need a configured MT slot) · non-English sources: pass the language code or let detection decide</div>
         </div>
 
         <br>
@@ -311,6 +316,7 @@
       <div class="loop">bot wall at preflight → fail fast · back off in minutes, never loop tightly</div>
       <div class="loop">session DEATH mid-job → pause job · wizard reopens scoped to the platform · resume from archive, no re-download</div>
       <div class="loop">QC failure → targeted re-download of that item only → re-verify</div>
+      <div class="loop">detach (q) → the TUI closes · jobs keep running · relaunch re-attaches · Q terminates, and only Q, with confirmation</div>
       <div class="dim" style="margin-top:10px">
         engine sidecars (JSON over stdio): yt-dlp <span class="ok">nightly</span> (youtube·x·tiktok·facebook video)
         · gallery-dl (instagram·x media) · wa-protocol (whatsapp status + in-chat media)
