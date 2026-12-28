@@ -35,7 +35,7 @@ request ──▶ session probe ──▶ preflight ──▶ download ──▶
 | 4 playlist joined | concat same-codec files; refuse mixed codecs loudly | local folder input supported |
 | 5 single audio | stream copy to chosen format | re-encode only if the device demands it |
 | 6 audio playlist | as 5, per item (or joined — confirm) | |
-| 7 transcribed audio | transcript (txt/srt/vtt/md); audio kept by default | language auto-detect or code |
+| 7 transcribed audio | transcript (txt/srt/vtt/md); audio kept by default | language auto-detect or code · engine: local whisper or agent-built local script |
 | 8 non-English transcript | as 7 + optional English translation (whisper-native) | any-target translation: only via configured MT slot (P5) |
 
 ## 3. Failure loops (features, not exceptions)
@@ -47,6 +47,39 @@ request ──▶ session probe ──▶ preflight ──▶ download ──▶
    timestamp; resume from the job archive on success (no re-download).
 3. **QC failure** — targeted re-download of the failed item only; re-verify;
    the report updates in place.
+
+## 3b. Agent delegation (optional, transcription-first)
+
+At transcription job start the wizard offers an engine:
+
+- **whisper.cpp (local)** — the default; predictable, RAM-bounded.
+- **delegate to agent** — for complex or heavy jobs where an optimized script
+  saves time and system load.
+
+The delegation flow:
+
+```
+agent brief (metadata + task ONLY — never media)
+   ──▶ external agent CLI (opencode / claude / any configured command)
+   ──▶ agent proposes an adapted/optimized local script
+   ──▶ user CONFIRMS the plan        ← the trust gate
+   ──▶ runs locally in an isolated per-job workdir
+   ──▶ outputs rejoin the same QC gate (ALL PASS or nothing)
+```
+
+Rules that do not bend:
+
+1. **Media never enters the brief.** Filenames, durations, language, target
+   format — the agent builds the method, not the content.
+2. **Confirmation before execution.** Agent-written code is arbitrary code:
+   it runs only after the user approves the plan, in an isolated workdir, with
+   no elevated permissions.
+3. **Same QC gate.** A delegated transcript is not trusted more than a local
+   one — it is verified identically.
+4. **Opting out is invisible.** With no agent CLI installed, transcription
+   behaves exactly as before.
+5. If the agent concludes the best solution needs remote compute, it says so
+   and the human decides **outside** the app — the app will not send media.
 
 ## 4. Detach / re-attach / terminate
 
@@ -82,9 +115,11 @@ deliverable, not a log.
 
 > Pick a job, pick a mode, confirm — the app does the rest and proves the
 > result. Needs a session? The import wizard walks you through it and checks
-> the session before anything downloads. Closing this window does not stop
-> your jobs — reopen the app to watch them again. Full stop only happens when
-> you ask for it.
+> the session before anything downloads. Big transcription? Ask the app to
+> delegate it to an AI assistant — it proposes a plan, you approve it, and the
+> result is verified the same way. Your media never leaves this machine.
+> Closing this window does not stop your jobs — reopen the app to watch them
+> again. Full stop only happens when you ask for it.
 
 ## 8. Glossary
 

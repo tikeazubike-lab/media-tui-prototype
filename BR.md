@@ -14,8 +14,12 @@ Status: REVISED DRAFT for sign-off · 2026-12-28 · supersedes: draft d1a3e5f ·
 
 A **standalone terminal application** for acquiring media from the internet:
 
-- **No agent, no model anywhere in the loop.** The app is self-contained from
-  intent to verified local file.
+- **The core never requires an agent or a model.** The app is self-contained
+  from intent to verified local file and works fully with no AI installed.
+  **Optional, user-invoked agents** (OpenCode, Claude, or any configurable CLI)
+  may be asked to build or optimize a task — transcription is the flagship —
+  but whatever they produce re-enters through the same QC gate. Agents are an
+  accelerator, never a dependency.
 - **TUI, Rust core** — fast and lightweight; runs on the Netcup server
   (4 cores · 8 GB RAM · 250 GB disk free — the budget it must fit in).
 - **Six platforms** across the same **eight delivery modes**: YouTube,
@@ -43,6 +47,8 @@ A **standalone terminal application** for acquiring media from the internet:
 | **Codec profile** | modern / compatible / legacy smart TV — a preset over quality+codec+container |
 | **Detach** | close the TUI while jobs keep running; relaunch re-attaches |
 | **MT slot** | optional machine-translation engine slot (self-hosted open-source REST) |
+| **Agent slot** | optional, user-invoked delegation: an external agent CLI builds/adapts a task script (metadata + task only — never media) |
+| **Agent brief** | the structured task description handed to an agent: files, durations, language, target format, constraints |
 
 ## 3. MVP — what ships first
 
@@ -64,6 +70,14 @@ A **standalone terminal application** for acquiring media from the internet:
       (auto-detect or code) · translate: off **or to English** (whisper-native) ·
       **keep audio: yes (default) / no** — delivery is transcript **and** audio
       when kept; QC covers both
+- [ ] **Agent slot for transcription** (offered at job start):
+      engine = `whisper.cpp (local)` (default) **or** `delegate to agent` —
+      the agent receives an **agent brief** (metadata + task, **never media**),
+      builds/adapts an optimized local script (smaller models per segment,
+      silence skipping, chunking, batching), the user **confirms the plan
+      before it runs**, it executes locally, and its outputs pass the
+      **same QC gate**. If the optimal solution needs remote compute, the
+      agent says so and the human decides outside the app.
 - [ ] **Import wizard, variant A (cookies)**: guided per-platform export →
       conversion (JSON/header/Netscape) → **live probe** → vault profile
 - [ ] **Session vault**: encrypted at rest, permissions 600, names never values,
@@ -91,6 +105,10 @@ A **standalone terminal application** for acquiring media from the internet:
   in MVP — RAM is the constraint.
 - **MT slot integration** itself (self-hosted open-source REST translator)
 - Multi-URL batch jobs (the dashboard queue covers repetition)
+- Agent delegation beyond transcription (other complex tasks get the same
+  slot later, decided one at a time)
+- **Any remote media offload** — absolute: media bytes never leave the machine,
+  by agent, engine, or feature alike
 - Scheduling, watch folders, auto-downloads of new content
 - Any upload, sharing, or remote-access feature
 - Multi-user / multi-host operation
@@ -121,6 +139,7 @@ re-attach — with no manual command-line work.
 | Vault | local encrypted store (mechanism: §10), files 0600 | cookie sets + linked-device credentials |
 | Engines (external CLIs, per-engine adapters in core) | yt-dlp **nightly** + `yt-dlp-ejs` + bgutil PO-token (YouTube, X, TikTok, Facebook video) · gallery-dl (Instagram/X media) · ffmpeg/ffprobe (merge, split, join, QC) · whisper.cpp (transcripts + English translation) · WhatsApp protocol lib (P4) | the core spawns CLIs directly; adapters normalize native output (JSON where the tool emits it, parsed progress otherwise) — **no wrapper processes to package or version** |
 | MT slot (P5, optional) | self-hosted open-source REST translator (LibreTranslate-class); never a cloud/telemetry service | engages only when configured; otherwise English-only |
+| Agent slot (MVP, transcription) | external agent CLI (OpenCode / Claude / any configurable command) driven by an agent brief over the CLI; isolated work dir; plan-confirmation gate; outputs → QC | media never included in the brief — metadata only |
 | Test strategy | unit tests per module · engine-adapter contract tests (fixture output in → state out) · golden QC reports · TUI logic tested headless | same discipline as the template repo |
 
 ## 6. Wireframing artefacts
@@ -167,6 +186,8 @@ throughout: closing the TUI pauses nothing.
 - [ ] Packaging: single static binary + engine bootstrap script (uv-managed
       yt-dlp nightly etc.)
 - [ ] Operator README (install on a fresh server in ≤10 minutes)
+- [ ] Agent slot (transcription): brief builder · agent CLI adapter ·
+      plan confirmation UI · isolated workdir · QC reintegration
 - [ ] P2–P5 per §4
 
 ## 9. Risk register (anti-goals + mitigations)
@@ -180,6 +201,8 @@ throughout: closing the TUI pauses nothing.
 | Engine drift (nightly yt-dlp, platform churn) | version guard; contract tests as early warning; engines are swappable adapters |
 | RAM pressure (8 GB box) | no heavy local models in MVP; whisper base-class default; MT is an optional external slot, never resident |
 | Accidental uploads / telemetry | none exist in the codebase; release checklist greps for network destinations |
+| **Agent-generated code is arbitrary code** | isolated per-job workdir · user confirms the plan before execution · no elevated permissions · the app never feeds media into an agent brief (metadata only) |
+| Agent availability varies (not everyone has one installed) | the slot is optional: with no agent CLI present, transcription runs local whisper exactly as before |
 
 ## 10. Open decisions
 
@@ -208,3 +231,5 @@ here first. "Approved" means approved **as written**.
 | 2026-12-28 | Engine boundary: core spawns CLIs through per-engine adapters (no wrapper processes) | builder call |
 | 2026-12-28 | Modes 7/8 deliver **transcript + audio** (keep-audio toggle, default yes); QC covers both | builder call |
 | 2026-12-28 | Job inputs: one URL + playlist fan-out + local inputs where modes define them; multi-URL batches deferred | builder call |
+| 2026-12-28 | **Agent slot added**: optional user-invoked agents (OpenCode/Claude/any CLI) build or optimize transcription scripts; core stays agent-free; outputs pass the same QC gate | user |
+| 2026-12-28 | **Media boundary absolute**: agent briefs carry metadata + task only — media bytes never leave the machine; "never upload. Ever." unchanged | user |

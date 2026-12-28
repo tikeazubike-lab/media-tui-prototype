@@ -182,6 +182,11 @@
         </div>
 
         <div id="opt-transcript" style="display:none">
+          <span class="label">engine</span>
+          <div class="chips" data-group="tengine" data-default="whisper">
+            <span class="chip sel" onclick="setChip(this)">whisper.cpp · local</span>
+            <span class="chip" onclick="setChip(this)">delegate to agent · builds a local script</span>
+          </div>
           <span class="label">transcript format</span>
           <div class="chips" data-group="tformat" data-default="srt">
             <span class="chip" onclick="setChip(this)">txt</span>
@@ -317,6 +322,7 @@
       <div class="loop">session DEATH mid-job → pause job · wizard reopens scoped to the platform · resume from archive, no re-download</div>
       <div class="loop">QC failure → targeted re-download of that item only → re-verify</div>
       <div class="loop">detach (q) → the TUI closes · jobs keep running · relaunch re-attaches · Q terminates, and only Q, with confirmation</div>
+      <div class="loop">agent delegation (optional) → brief (metadata only, never media) → plan confirm → local run in isolated workdir → same QC gate</div>
       <div class="dim" style="margin-top:10px">
         engine sidecars (JSON over stdio): yt-dlp <span class="ok">nightly</span> (youtube·x·tiktok·facebook video)
         · gallery-dl (instagram·x media) · wa-protocol (whatsapp status + in-chat media)
